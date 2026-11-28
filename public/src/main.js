@@ -359,7 +359,8 @@ function setStatus() {
     const el = $('#' + id);
     if (el) el.disabled = locked;
   }
-  $('#btnTruth').disabled = locked || S.truthBusy || !S.sim || !!S.vcd || S.dirty || S.error;
+  const hasTruthInputs = $$('#truthInputs input').length > 0;
+  $('#btnTruth').disabled = locked || S.truthBusy || !S.sim || !!S.vcd || S.dirty || S.error || !hasTruthInputs;
   for (const input of $$('#virtualInputs input')) input.disabled = locked || S.dirty || S.error || !S.power || !S.sim || !S.flashed || S.sim.ended || !!S.vcd;
   $('#clkHz').disabled = !!S.vcd;
   $('#btnStep').title = S.vcd ? 'Next recorded timestamp (.)' : 'One clock cycle (.)';
@@ -485,7 +486,10 @@ async function saveProjectToDisk({ saveAs = false, quiet = false, dir: overrideD
     return false;
   }
 }
+let openingProjectInFlight = false;
 async function openProjectFromDiskPath(targetPath = '', { promptIfInWorkbench = false } = {}) {
+  if (openingProjectInFlight) return false;
+  openingProjectInFlight = true;
   try {
     let chosen = targetPath;
     if (!chosen) {
@@ -504,6 +508,7 @@ async function openProjectFromDiskPath(targetPath = '', { promptIfInWorkbench = 
     }
     if (promptIfInWorkbench && ide?.requestProjectSwitch && $('#homeView')?.classList.contains('hidden')) {
       const label = chosen.split(/[\\/]/).filter(Boolean).pop() || chosen;
+      openingProjectInFlight = false;
       ide.requestProjectSwitch({
         label,
         newWindowUrl: `/?openProject=${encodeURIComponent(chosen)}`,
@@ -539,6 +544,9 @@ async function openProjectFromDiskPath(targetPath = '', { promptIfInWorkbench = 
     toast(e.message, 'err');
     log(`Open project failed: ${e.message}`, 'error');
     return false;
+  } finally {
+    openingProjectInFlight = false;
+    setStatus();
   }
 }
 function saveProject() {
@@ -622,6 +630,7 @@ async function stopAllSimulations() {
   S.pending = [];
   S.building = false;
   S.busy = false;
+  ++truthRunToken;
   S.truthBusy = false;
   S.importing = false;
   S.exporting = false;
@@ -640,6 +649,9 @@ async function stopAllSimulations() {
   $('#replayControls')?.classList.add('hidden');
   $('#virtualInputs')?.replaceChildren();
   $('#virtualInputs')?.classList.add('hidden');
+  for (const id of ['truthInputs', 'truthHead', 'truthBody']) $('#' + id)?.replaceChildren();
+  if ($('#truthSummary')) $('#truthSummary').textContent = '';
+  syncTruthExportButtons();
   $('#roTime').textContent = fmtTime(0);
   uart.reset();
   board?.clearOutputs();
@@ -1015,7 +1027,15 @@ function runRtlStepBatch(cycles, wallDt = 0, { awaitResult = false } = {}) {
     };
     if (awaitResult) {
       return new Promise((resolve, reject) => {
-        rtlWorkerWaiters.set(seq, { resolve, reject });
+        const timer = setTimeout(() => {
+          rtlWorkerWaiters.delete(seq);
+          if (rtlWorkerInFlightSeq === seq) rtlWorkerBusy = false;
+          resolve(null);
+        }, 4000);
+        rtlWorkerWaiters.set(seq, {
+          resolve: d => { clearTimeout(timer); resolve(d); },
+          reject: e => { clearTimeout(timer); reject(e); },
+        });
         rtlWorker.postMessage(msg);
       });
     }
@@ -1059,7 +1079,7 @@ async function applyInitialFlashedState({ preserveWaves = false } = {}) {
   buildWaves(prevVis, prevExp);
   renderVirtualInputs();
   renderPins();
-  renderTruthInputs();
+  if (!$$('#truthInputs input').length) renderTruthInputs();
   uart.reset(); $('#uartOut').replaceChildren();
   board?.clearOutputs();
   resetBuzzerTracker(true);
@@ -1148,7 +1168,7 @@ async function flashToBoard({ quiet = false, preserveBoardPane = false } = {}) {
       if (generation !== S.generation) return;
       fail(e);
       return;
-    } finally { S.building = false; }
+    } finally { S.building = false; setStatus(); }
   }
   S.flashed = true;
   S.flashedHash = computeFlashFingerprint();
@@ -2177,43 +2197,183 @@ function exportTruthTable() {
   download(formatted.text, `${slug}_truth_table.${formatted.ext}`, formatted.mime);
   toast(`Exported ${slug}_truth_table.${formatted.ext} (${formatted.count} rows).`);
 }
+let truthRunToken = 0;
+function findVhdlBufferPorts(topName) {
+  const out = new Set();
+  if (!topName) return out;
+  const escTop = String(topName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const entRe = new RegExp(`\\bentity\\s+${escTop}\\s+is\\b([\\s\\S]*?)\\bend\\b`, 'i');
+  for (const src of S.sources || []) {
+    if (!/\.(vhd|vhdl|vho)$/i.test(src?.name || '')) continue;
+    const clean = String(src.text || '').replace(/--[^\n]*/g, '');
+    const em = clean.match(entRe);
+    if (!em) continue;
+    const body = em[1];
+    const portIdx = body.search(/\bport\s*\(/i);
+    if (portIdx < 0) continue;
+    let depth = 0, start = -1, end = -1;
+    for (let i = body.indexOf('(', portIdx); i < body.length; i++) {
+      if (body[i] === '(') { if (depth === 0) start = i + 1; depth++; }
+      else if (body[i] === ')') { depth--; if (depth === 0) { end = i; break; } }
+    }
+    if (start < 0 || end < 0) continue;
+    for (const decl of body.slice(start, end).split(';')) {
+      const m = decl.match(/^\s*([a-z][a-z0-9_,\s]*?)\s*:\s*buffer\b/i);
+      if (!m) continue;
+      for (const n of m[1].split(',').map(x => x.trim()).filter(Boolean)) out.add(n.toLowerCase());
+    }
+  }
+  return out;
+}
+function isLikelyClockPortName(shortName) {
+  return /^(?:clk(?:_in|_50|_50m|_50mhz|_sys|_i)?|i_clk|clock|sys_?clk|mclk|fpga_?clk|osc)$/i.test(String(shortName || '').trim());
+}
+function buildIsolatedTruthBaseline(isolated) {
+  const pinMap = S.compiledAssignments.size ? S.compiledAssignments : S.assignments;
+  const highPinTargets = new Set(
+    [25, 88, 89, 90, 91, 115]
+      .map(p => (pinMap.get(p) || '').trim().toLowerCase())
+      .filter(Boolean)
+  );
+  const topPrefix = isolated.top + '.';
+  return isolated.signals.filter(s => s.driveable).map(s => {
+    if (s.direction === 3) return { id: s.id, value: 'Z'.repeat(s.width) };
+    const shortLow = s.name.startsWith(topPrefix) ? s.name.slice(topPrefix.length).toLowerCase() : s.name.toLowerCase();
+    if (s.width === 1) {
+      return { id: s.id, value: highPinTargets.has(shortLow) ? '1' : '0' };
+    }
+    const bits = Array(s.width).fill('0');
+    if (Number.isInteger(s.left) && Number.isInteger(s.right)) {
+      const step = s.left <= s.right ? 1 : -1;
+      for (let off = 0, b = s.left; off < s.width; off++, b += step) {
+        if (highPinTargets.has(`${shortLow}[${b}]`)) bits[off] = '1';
+      }
+    }
+    return { id: s.id, value: bits.join('') };
+  });
+}
 function renderTruthInputs() {
   $('#truthInputs').replaceChildren(); $('#truthHead').replaceChildren(); $('#truthBody').replaceChildren(); $('#truthSummary').textContent = '';
   syncTruthExportButtons();
-  const clkPortName = (S.compiledAssignments.get(23) || S.assignments.get(23) || '').trim().toLowerCase();
-  S.sim.signals.filter(s => s.driveable && s.direction === 1 && s.width === 1 && s.id !== clockId() && s.short.toLowerCase() !== clkPortName).slice(0, 12).forEach((signal, i) => {
-    const label = document.createElement('label'); label.className = 'truth-chip'; const input = document.createElement('input'); input.type = 'checkbox'; input.checked = i < 4; input.dataset.truth = signal.short;
-    label.append(input, document.createTextNode(signal.short)); $('#truthInputs').append(label);
+  if (!S.sim) return;
+  const pinMap = S.compiledAssignments.size ? S.compiledAssignments : S.assignments;
+  const clkPortName = (pinMap.get(23) || '').trim().toLowerCase();
+  const scalarInputs = S.sim.signals.filter(
+    s => s.driveable && s.direction === 1 && s.width === 1 && s.id !== clockId() && s.short.toLowerCase() !== clkPortName
+  );
+  if (!scalarInputs.length) {
+    const empty = document.createElement('span');
+    empty.className = 'hint';
+    empty.textContent = 'No scalar (1-bit) input ports in this entity — truth table sweeps 1-bit inputs.';
+    $('#truthInputs').append(empty);
+    setStatus();
+    return;
+  }
+  const visible = scalarInputs.slice(0, 24);
+  let autoChecked = 0;
+  visible.forEach(signal => {
+    const label = document.createElement('label');
+    label.className = 'truth-chip';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    const looksLikeClk = isLikelyClockPortName(signal.short);
+    if (!looksLikeClk && autoChecked < 4) {
+      input.checked = true;
+      autoChecked++;
+    } else if (looksLikeClk) {
+      label.title = 'Clock-like input — unchecked by default to avoid clocking registers mid-sweep';
+    }
+    input.dataset.truth = signal.short;
+    label.append(input, document.createTextNode(signal.short));
+    $('#truthInputs').append(label);
   });
+  // If every single scalar input looked like a clock, check the first one so the button is still immediately usable
+  if (autoChecked === 0 && $('#truthInputs input')) $('#truthInputs input').checked = true;
+  if (scalarInputs.length > visible.length) {
+    const more = document.createElement('span');
+    more.className = 'hint';
+    more.textContent = `+${scalarInputs.length - visible.length} more scalar inputs`;
+    $('#truthInputs').append(more);
+  }
+  setStatus();
 }
 async function runTruth() {
   const names = $$('#truthInputs input:checked').map(input => input.dataset.truth);
   if (!S.sim || S.vcd || !names.length || names.length > 8) return toast('Select 1–8 scalar inputs from a compiled design.', 'err');
   if (S.truthBusy || S.dirty || S.building || S.error) return;
+  const myToken = ++truthRunToken;
   S.truthBusy = true; setStatus(); let isolated; const generation = S.generation;
-  const baseInputs = new Map(S.sim.signals.map(s => [s.name, S.inputs[s.id]]));
+  $('#truthHead').replaceChildren();
+  $('#truthBody').replaceChildren();
+  $('#truthSummary').textContent = `Evaluating ${2 ** names.length} input combinations…`;
+  syncTruthExportButtons();
   try {
     const compileSources = S.sources.filter(s => !/\.md$/i.test(s.name));
-    isolated = await api('/api/sim/compile', { sources: compileSources, top: S.sim.top, standard: S.standard, topLibrary: S.topLibrary, generics: S.generics, sdf: S.sdf });
-    if (generation !== S.generation || S.dirty) return;
-    const ins = names.map(n => isolated.signals.find(s => s.name === isolated.top + '.' + n));
-    const outs = isolated.signals.filter(s => s.direction === 2 && s.name.startsWith(isolated.top + '.') && !s.name.slice(isolated.top.length + 1).includes('.'));
-    const header = document.createElement('tr'); [...names, ...outs.map(s => s.name.split('.').pop())].forEach(n => { const th = document.createElement('th'); th.textContent = n; header.append(th); }); $('#truthHead').replaceChildren(header); $('#truthBody').replaceChildren();
-    const activeLowPorts = new Set([25, 88, 89, 90, 91].map(p => (S.compiledAssignments.get(p) || S.assignments.get(p) || '').trim().toLowerCase()).filter(Boolean));
-    for (let row = 0; row < 2 ** names.length; row++) {
-      const inputs = isolated.signals.filter(s => s.driveable).map(s => {
-        const shortLow = s.name.startsWith(isolated.top + '.') ? s.name.slice(isolated.top.length + 1).toLowerCase() : s.name.toLowerCase();
-        const fallback = s.width === 1 && activeLowPorts.has(shortLow) ? '1' : '0'.repeat(s.width);
-        return { id: s.id, value: (baseInputs.get(s.name) ?? fallback) };
+    isolated = await api('/api/sim/compile', { sources: compileSources, top: S.sim.top, standard: S.standard, topLibrary: S.topLibrary, generics: S.generics, sdf: S.sdf, ephemeral: true });
+    if (generation !== S.generation || myToken !== truthRunToken || S.dirty) return;
+    const ins = names.map(n => isolated.signals.find(s => s.name === isolated.top + '.' + n)).filter(Boolean);
+    if (ins.length !== names.length) throw new Error('Selected inputs no longer match the compiled entity.');
+    const sweptIds = new Set(ins.map(s => s.id));
+    const bufferPorts = findVhdlBufferPorts(isolated.top);
+    const outs = isolated.signals.filter(s => {
+      if (!s.name.startsWith(isolated.top + '.')) return false;
+      const short = s.name.slice(isolated.top.length + 1);
+      if (short.includes('.') || sweptIds.has(s.id)) return false;
+      return s.direction === 2 || s.direction === 3 || (s.direction === 5 && bufferPorts.has(short.toLowerCase()));
+    });
+    const baseTemplate = buildIsolatedTruthBaseline(isolated);
+    const totalRows = 2 ** names.length;
+    const bodyFrag = document.createDocumentFragment();
+    const settleHalfPeriod = '50000000'; // 50 ns half-period (100 ns settle, clock=-1 so no clock edges)
+    for (let row = 0; row < totalRows; row++) {
+      const inputs = baseTemplate.map(p => ({ id: p.id, value: p.value }));
+      ins.forEach((s, i) => {
+        const entry = inputs.find(p => p.id === s.id);
+        if (entry) entry.value = String((row >> (names.length - i - 1)) & 1);
       });
-      ins.forEach((s, i) => { inputs.find(p => p.id === s.id).value = String((row >> (names.length - i - 1)) & 1); });
-      const result = await api(`/api/sim/${isolated.id}/step`, { cycles: 0, inputs });
-      if (generation !== S.generation || S.dirty) return;
-      const tr = document.createElement('tr'); [...ins.map(s => inputs.find(p => p.id === s.id).value), ...outs.map(s => result.samples.at(-1).values[s.id])].forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.append(td); }); $('#truthBody').append(tr);
+      const result = await api(`/api/sim/${isolated.id}/step`, { cycles: 1, clock: -1, halfPeriod: settleHalfPeriod, inputs });
+      if (generation !== S.generation || myToken !== truthRunToken || S.dirty) return;
+      const lastVals = result.samples?.at(-1)?.values || [];
+      const tr = document.createElement('tr');
+      ins.forEach(s => {
+        const td = document.createElement('td');
+        td.textContent = inputs.find(p => p.id === s.id)?.value ?? '?';
+        tr.append(td);
+      });
+      outs.forEach(s => {
+        const val = lastVals[s.id] ?? '?';
+        const td = document.createElement('td');
+        td.textContent = val;
+        if (val === '1') td.classList.add('hi');
+        tr.append(td);
+      });
+      bodyFrag.append(tr);
     }
-    $('#truthSummary').textContent = `${2 ** names.length} input combinations · isolated GHDL run · no timing advance`;
+    const header = document.createElement('tr');
+    [...names, ...outs.map(s => s.name.split('.').pop())].forEach(n => {
+      const th = document.createElement('th'); th.textContent = n; header.append(th);
+    });
+    $('#truthHead').replaceChildren(header);
+    $('#truthBody').replaceChildren(bodyFrag);
+    $('#truthSummary').textContent = `${totalRows} input combinations · isolated GHDL run · 100 ns settle`;
     syncTruthExportButtons();
-  } catch (e) { if (generation === S.generation) { toast(e.message, 'err'); log(e.message, 'error'); } } finally { await closeSession(isolated); S.truthBusy = false; setStatus(); }
+  } catch (e) {
+    if (generation === S.generation && myToken === truthRunToken) {
+      $('#truthSummary').textContent = '';
+      syncTruthExportButtons();
+      toast(e.message, 'err'); log(e.message, 'error');
+    }
+  } finally {
+    await closeSession(isolated);
+    if (myToken === truthRunToken) {
+      if (!$('#truthBody')?.children.length && $('#truthSummary')?.textContent.startsWith('Evaluating')) {
+        $('#truthSummary').textContent = '';
+      }
+      S.truthBusy = false;
+      syncTruthExportButtons();
+      setStatus();
+    }
+  }
 }
 async function loadFiles(files) {
   if (S.building || S.importing || S.exporting) throw new Error('Wait for the current import, build or export to finish.');
@@ -3889,7 +4049,10 @@ async function boot() {
   board2d = $('#view2d') ? createBoard2D($('#view2d'), boardOpts) : null;
   let b3d = null;
   try {
-    b3d = await createBoard3D($('#view3d'), boardOpts);
+    b3d = await Promise.race([
+      createBoard3D($('#view3d'), boardOpts),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('3D WebGL initialization timed out — switched to lightweight 2D board.')), 6000)),
+    ]);
     boardHasWebGL = true;
   } catch (e) {
     boardHasWebGL = false;
@@ -3946,7 +4109,7 @@ async function boot() {
     ide.openNewProjectWizard();
     return;
   }
-  try { const saved = localStorage.getItem('trace.project.v1'); if (saved) { const parsed = JSON.parse(saved); if (Array.isArray(parsed?.sources) && parsed.sources.length) restoreProject(parsed); } } catch (e) { importError(new Error(`Saved project could not be restored: ${e.message}`)); S.sources = []; renderSources(); setStatus(); return; }
+  try { const saved = localStorage.getItem('trace.project.v1'); if (saved) { const parsed = JSON.parse(saved); if (Array.isArray(parsed?.sources) && parsed.sources.length) restoreProject(parsed); } } catch (e) { importError(new Error(`Saved project could not be restored: ${e.message}`)); S.sources = []; renderSources(); ide.showHome(true); setStatus(); return; }
   S.dirty = true;
   renderPins();
   syncProjectSaveUI();

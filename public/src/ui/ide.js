@@ -1655,7 +1655,10 @@ export function createIde(api) {
       filesRow.className = 'hr-files mono';
       filesRow.textContent = item.dir ? `${item.dir} · ${item.files?.join(', ') || ''}` : `${item.files?.join(', ') || 'No files'} · Top: ${item.top || 'auto'}`;
       openBtn.append(titleRow, filesRow);
+      let openingRecent = false;
       openBtn.onclick = async () => {
+        if (openingRecent) return;
+        openingRecent = true;
         try {
           if (item.dir && api.openProjectFromDiskPath) {
             const opened = await api.openProjectFromDiskPath(item.dir);
@@ -1675,6 +1678,8 @@ export function createIde(api) {
           api.toast(`Opened ${item.title}. ${suffix}`);
         } catch (err) {
           api.toast(err.message, 'err');
+        } finally {
+          openingRecent = false;
         }
       };
       const delBtn = document.createElement('button');

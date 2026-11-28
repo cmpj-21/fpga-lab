@@ -237,7 +237,7 @@ export async function restartSession(id) {
 }
 
 const inFlightCacheBuilds = new Map();
-export async function compileDesign({ sources, top, topLibrary = 'work', standard = '08', generics = {}, sdf = null }) {
+export async function compileDesign({ sources, top, topLibrary = 'work', standard = '08', generics = {}, sdf = null, ephemeral = false }) {
   if (!Array.isArray(sources) || !sources.length || sources.length > 100) throw new Error('Provide 1–100 VHDL source or compiled library files.');
   if (!['93', '02', '08'].includes(standard)) throw new Error('Supported language standards: 93, 02, 08.');
   if (top && (!/^[a-z][a-z0-9_]*$/i.test(top) || WIN_RESERVED.test(top))) throw new Error('Invalid top entity name.');
@@ -249,13 +249,16 @@ export async function compileDesign({ sources, top, topLibrary = 'work', standar
   const compileToken = { cancelled: false, controller: new AbortController() };
   activeCompiles.add(compileToken);
   try {
-    while (sessions.size + activeCompiles.size > 4) {
-      const oldestIdle = [...sessions.values()].filter(s => !s.busy).sort((a, b) => a.lastUsed - b.lastUsed)[0];
-      if (!oldestIdle) break;
-      engineLog('info', `Auto-evicting oldest idle simulation session ${oldestIdle.id.slice(0, 8)} to free pool slot`);
-      await oldestIdle.close().catch(() => {});
+    const poolCap = ephemeral ? 6 : 4;
+    if (!ephemeral) {
+      while (sessions.size + activeCompiles.size > poolCap) {
+        const oldestIdle = [...sessions.values()].filter(s => !s.busy).sort((a, b) => a.lastUsed - b.lastUsed)[0];
+        if (!oldestIdle) break;
+        engineLog('info', `Auto-evicting oldest idle simulation session ${oldestIdle.id.slice(0, 8)} to free pool slot`);
+        await oldestIdle.close().catch(() => {});
+      }
     }
-    if (sessions.size + activeCompiles.size > 4) throw new Error('Four simulations are already open or compiling. Close another session first.');
+    if (sessions.size + activeCompiles.size > poolCap) throw new Error('Four simulations are already open or compiling. Close another session first.');
     const cfg = await configuration();
     if (compileToken.cancelled) throw new Error('Simulation compilation cancelled.');
     topLibrary = topLibrary.toLowerCase();
@@ -381,7 +384,7 @@ export async function compileDesign({ sources, top, topLibrary = 'work', standar
 
     const runFlags = [`--std=${standard}`, '-fsynopsys', '-fexplicit', `--work=${topLibrary}`, `--workdir=${cacheDir}`, `-P${cacheDir}`];
     let rtlCode = null;
-    if (!sdf) {
+    if (!sdf && !ephemeral) {
       const cachedRtlPath = path.join(cacheDir, 'rtl-v9.mjs');
       if (!genericArgs.length) {
         rtlCode = await fs.readFile(cachedRtlPath, 'utf8').catch(() => null);
@@ -393,7 +396,7 @@ export async function compileDesign({ sources, top, topLibrary = 'work', standar
         }
       }
     }
-    const lintWarnings = lintVhdlHardwarePitfalls(sources);
+    const lintWarnings = ephemeral ? [] : lintVhdlHardwarePitfalls(sources);
     const allDiagnostics = [...cachedDiagnostics, ...lintWarnings];
     const runArgs = ['-r', ...runFlags, resolvedTop, ...genericArgs, `--vpi=${cfg.plugin}`, '--assert-level=error', '--stop-delta=10000'];
     const spec = { cfg, runArgs, cacheDir, dataFiles, sdf, top: resolvedTop, topLibrary, standard, entities: [...entities], diagnostics: allDiagnostics, buildHash, cached, rtlCode };
