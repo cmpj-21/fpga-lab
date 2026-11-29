@@ -193,7 +193,7 @@ function uiSnapshot() {
     right: $('#right')?.classList.contains('hidden') ? 'closed' : ($$('.dock-tab.active')[0]?.dataset.docktab || 'open'),
     deck: $('#deck')?.classList.contains('hidden') ? 'closed' : 'open',
     about: (!$('#homeView')?.classList.contains('hidden') && ide?.getHomePage?.() === 'about') ? 'open' : 'closed',
-    keysDlg: $('#keysDialog')?.open ? 'open' : 'closed',
+    keysDlg: (!$('#homeView')?.classList.contains('hidden') && ide?.getHomePage?.() === 'shortcuts') ? 'open' : 'closed',
     homeDlg: $('#homeConfirmDialog')?.open ? 'open' : 'closed',
     newProjDlg: $('#newProjectDialog')?.open ? 'open' : 'closed',
     projDlg: $('#projectSettingsDialog')?.open ? 'open' : 'closed',

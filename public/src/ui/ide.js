@@ -1706,19 +1706,25 @@ export function createIde(api) {
     $('#homeTutOpenTabBtn')?.classList.toggle('hidden', !canReturnWb);
     const backText = (homeSubpageReturn === 'workbench' && canReturnWb) ? '← Back to Workbench' : '← Back to Home';
     if ($('#homeTutBackBtn')) $('#homeTutBackBtn').textContent = backText;
+    if ($('#homeKeysBackBtn')) $('#homeKeysBackBtn').textContent = backText;
     if ($('#homeAboutBackBtn')) $('#homeAboutBackBtn').textContent = backText;
   }
   function setHomePage(page = 'dashboard', { returnTo } = {}) {
-    const next = (page === 'tutorial' || page === 'about') ? page : 'dashboard';
+    const next = (page === 'tutorial' || page === 'shortcuts' || page === 'about') ? page : 'dashboard';
     homePage = next;
     if (next === 'dashboard') homeSubpageReturn = 'dashboard';
     else if (returnTo) homeSubpageReturn = returnTo;
     $('#homeDashboardPage')?.classList.toggle('hidden', next !== 'dashboard');
     $('#homeTutorialPage')?.classList.toggle('hidden', next !== 'tutorial');
+    $('#homeShortcutsPage')?.classList.toggle('hidden', next !== 'shortcuts');
     $('#homeAboutPage')?.classList.toggle('hidden', next !== 'about');
     $$('.home-nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.homePage === next));
     syncHomeContinue();
     if (next === 'tutorial' && $('#homeTutScroll')) $('#homeTutScroll').scrollTop = 0;
+    if (next === 'shortcuts') {
+      const sc = $('#homeShortcutsPage .home-keys-scroll');
+      if (sc) sc.scrollTop = 0;
+    }
     if (next === 'about') {
       const sc = $('#homeAboutPage .home-about-scroll');
       if (sc) sc.scrollTop = 0;
@@ -1756,6 +1762,10 @@ export function createIde(api) {
   function openAbout({ fromWorkbench } = {}) {
     const fromWb = fromWorkbench !== undefined ? !!fromWorkbench : !!$('#homeView')?.classList.contains('hidden');
     showHome(true, { clearSession: false, page: 'about', returnTo: fromWb ? 'workbench' : 'dashboard' });
+  }
+  function openShortcuts({ fromWorkbench } = {}) {
+    const fromWb = fromWorkbench !== undefined ? !!fromWorkbench : !!$('#homeView')?.classList.contains('hidden');
+    showHome(true, { clearSession: false, page: 'shortcuts', returnTo: fromWb ? 'workbench' : 'dashboard' });
   }
   function resumeWorkbench() {
     if (!hasActiveSession || !S.sources.length) return;
@@ -3416,7 +3426,7 @@ export function createIde(api) {
     run: () => $('#btnRun').click(),
     tutorial: () => openTutorial({ fromWorkbench: true }),
     limits: () => openAbout({ fromWorkbench: true }),
-    shortcuts: () => $('#keysDialog')?.showModal(),
+    shortcuts: () => openShortcuts({ fromWorkbench: true }),
     checkUpdates: () => window.__lab?.checkUpdates?.({ openDialog: true }),
   };
   function closeMenus() {
@@ -3759,12 +3769,29 @@ export function createIde(api) {
     $('#homeThemeBtn')?.addEventListener('click', () => $('#btnTheme')?.click());
     $('#homeAboutBtn')?.addEventListener('click', () => openAbout({ fromWorkbench: homeSubpageReturn === 'workbench' }));
     $('#homeTutorialBtn')?.addEventListener('click', () => openTutorial({ fromWorkbench: homeSubpageReturn === 'workbench' }));
+    $('#homeShortcutsBtn')?.addEventListener('click', () => openShortcuts({ fromWorkbench: homeSubpageReturn === 'workbench' }));
     $('#homeTutBackBtn')?.addEventListener('click', () => leaveHomeSubpage());
+    $('#homeKeysBackBtn')?.addEventListener('click', () => leaveHomeSubpage());
     $('#homeAboutBackBtn')?.addEventListener('click', () => leaveHomeSubpage());
     $('#homeTutOpenTabBtn')?.addEventListener('click', () => openTutorial({ inTab: true }));
     $('#homeAboutUpdateBtn')?.addEventListener('click', () => window.__lab?.checkUpdates?.({ openDialog: true }));
     $('#homeAboutTutorialBtn')?.addEventListener('click', () => openTutorial({ fromWorkbench: homeSubpageReturn === 'workbench' }));
-    $('#homeAboutKeysBtn')?.addEventListener('click', () => $('#keysDialog')?.showModal());
+    $('#homeAboutKeysBtn')?.addEventListener('click', () => openShortcuts({ fromWorkbench: homeSubpageReturn === 'workbench' }));
+    $('#homeKeysSearch')?.addEventListener('input', e => {
+      const q = String(e.target.value || '').trim().toLowerCase();
+      let anyCard = false;
+      $$('#homeKeysGrid .home-keys-card').forEach(card => {
+        let cardHits = 0;
+        card.querySelectorAll('.hk-row').forEach(row => {
+          const match = !q || row.textContent.toLowerCase().includes(q);
+          row.classList.toggle('hidden', !match);
+          if (match) cardHits++;
+        });
+        card.classList.toggle('hidden', cardHits === 0);
+        if (cardHits > 0) anyCard = true;
+      });
+      $('#homeKeysEmpty')?.classList.toggle('hidden', anyCard);
+    });
     $('#homeTutSearch')?.addEventListener('input', e => renderTutorialToc(e.target.value));
     $('#homeTutScroll')?.addEventListener('scroll', syncTutorialTocActive, { passive: true });
     $('#homeTutContent')?.addEventListener('click', e => {
@@ -3779,7 +3806,6 @@ export function createIde(api) {
       e.preventDefault();
       scrollMarkdownAnchor($('#mdPreviewPane'), $('#mdPreviewPane'), link.getAttribute('href'));
     });
-    $('#homeShortcutsBtn')?.addEventListener('click', () => $('#keysDialog')?.showModal());
     $('#homeOpenProjectBtn')?.addEventListener('click', () => api.openProjectFromDiskPath?.());
     $('#homeOpenBtn')?.addEventListener('click', () => $('#fileInput')?.click());
     $('#homeDemoBtn')?.addEventListener('click', () => {
@@ -3854,7 +3880,7 @@ export function createIde(api) {
     openFile, openDiskFile, closeTab, closeDiskTabs, activate, commitAll, hasUnsaved, validateLibraries, saveActiveFile, saveActiveFileAs, saveAndCompile, saveAndFlash, syncFromSources, openFirst, updateStatus,
     refreshProjectTree, renderProjectTree, showNewFile, showNewFolder, closeExplorerMenu,
     setProblems, reportBuildFailure, resetLayout, setEditorPaneOpen, setBoardPaneOpen,
-    showHome, setHomePage, leaveHomeSubpage, openAbout, requestReturnHome, requestProjectSwitch, requestAppClose, toggleAppFullscreen, setSkipHomeExitConfirm, openNewProjectWizard, resumeWorkbench, captureBaseline, currentProjectTitle, renderHome, recordRecentProject, populateHomeHdl,
+    showHome, setHomePage, leaveHomeSubpage, openAbout, openShortcuts, requestReturnHome, requestProjectSwitch, requestAppClose, toggleAppFullscreen, setSkipHomeExitConfirm, openNewProjectWizard, resumeWorkbench, captureBaseline, currentProjectTitle, renderHome, recordRecentProject, populateHomeHdl,
     openFileBrowserModal, toggleWordWrap, setMarkdownMode, openTutorial, cycleTab, toggleTerminalPane, ensureTerminalInitialized, updateTermCwd,
     applyEditorOptions, applyTerminalOptions, setWatchExternalEnabled, suppressExternalWatch,
     getHomePage: () => homePage,

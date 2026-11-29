@@ -441,10 +441,10 @@
         <nav class="home-nav-group" aria-label="Home pages">
           <button id="homeDashBtn" type="button" class="btn home-nav-btn active" data-home-page="dashboard" title="Home Dashboard">Home</button>
           <button id="homeTutorialBtn" type="button" class="btn home-nav-btn" data-home-page="tutorial" title="Open Trace FPGA Workbench User Tutorial">Tutorial</button>
+          <button id="homeShortcutsBtn" type="button" class="btn home-nav-btn" data-home-page="shortcuts" title="View keyboard shortcuts">Shortcuts</button>
           <button id="homeAboutBtn" type="button" class="btn home-nav-btn" data-home-page="about" title="Simulation capabilities, engine info, and limits">About</button>
         </nav>
         <span class="header-divider home-actions-sep"></span>
-        <button id="homeShortcutsBtn" type="button" class="btn" title="View keyboard shortcuts">Shortcuts</button>
         <button id="homeThemeBtn" type="button" class="btn" title="Switch color theme">Theme</button>
         <button id="homeSettingsBtn" type="button" class="btn" title="Settings &amp; Theme Customizer (Ctrl+,)">Settings</button>
         <button id="homeContinueBtn" type="button" class="btn dark hidden" title="Return to active IDE workbench (Esc)">Continue to Workbench <span>→</span></button>
@@ -552,6 +552,81 @@
         </div>
       </div>
     </div>
+    <div id="homeShortcutsPage" class="home-subpage home-shortcuts-page hidden" aria-label="Keyboard Shortcuts">
+      <div class="home-page-head">
+        <div class="home-page-head-left">
+          <button id="homeKeysBackBtn" type="button" class="btn home-back-btn">← Back to Home</button>
+          <div>
+            <span class="eyebrow">QUICK REFERENCE · KEYBOARD &amp; GESTURES</span>
+            <h2>Keyboard Shortcuts</h2>
+          </div>
+        </div>
+        <div class="home-page-head-actions">
+          <input id="homeKeysSearch" class="search" type="search" placeholder="Filter shortcuts or keys…" aria-label="Filter keyboard shortcuts">
+        </div>
+      </div>
+      <div class="home-keys-scroll">
+        <div id="homeKeysGrid" class="home-keys-grid">
+          <section class="home-keys-card">
+            <div class="hk-card-head"><span class="eyebrow">VS CODE STANDARD</span><h3>Editor &amp; Files</h3></div>
+            <div class="hk-list">
+              <div class="hk-row"><span class="hk-action">Save active file</span><span class="hk-keys"><kbd>Ctrl</kbd><span class="hk-plus">+</span><kbd>S</kbd></span></div>
+              <div class="hk-row"><span class="hk-action">Save active file as…</span><span class="hk-keys"><kbd>Ctrl</kbd><span class="hk-plus">+</span><kbd>Alt</kbd><span class="hk-plus">+</span><kbd>S</kbd></span></div>
+              <div class="hk-row"><span class="hk-action">Save project (.qpf / .qsf)</span><span class="hk-keys"><kbd>Ctrl</kbd><span class="hk-plus">+</span><kbd>Shift</kbd><span class="hk-plus">+</span><kbd>S</kbd></span></div>
+              <div class="hk-row"><span class="hk-action">Add or open files</span><span class="hk-keys"><kbd>Ctrl</kbd><span class="hk-plus">+</span><kbd>O</kbd></span></div>
+              <div class="hk-row"><span class="hk-action">New file in workspace</span><span class="hk-keys"><kbd>Ctrl</kbd><span class="hk-plus">+</span><kbd>Alt</kbd><span class="hk-plus">+</span><kbd>N</kbd></span></div>
+              <div class="hk-row"><span class="hk-action">Close active tab</span><span class="hk-keys"><kbd>Ctrl</kbd><span class="hk-plus">+</span><kbd>W</kbd></span></div>
+              <div class="hk-row"><span class="hk-action">Next / previous editor tab</span><span class="hk-keys"><kbd>Ctrl</kbd><span class="hk-plus">+</span><kbd>Tab</kbd><span class="hk-sep">/</span><kbd>Ctrl</kbd><span class="hk-plus">+</span><kbd>Shift</kbd><span class="hk-plus">+</span><kbd>Tab</kbd></span></div>
+              <div class="hk-row"><span class="hk-action">Toggle word wrap</span><span class="hk-keys"><kbd>Alt</kbd><span class="hk-plus">+</span><kbd>Z</kbd></span></div>
+              <div class="hk-row"><span class="hk-action">Toggle line comment</span><span class="hk-keys"><kbd>Ctrl</kbd><span class="hk-plus">+</span><kbd>/</kbd></span></div>
+              <div class="hk-row"><span class="hk-action">Duplicate line up / down</span><span class="hk-keys"><kbd>Shift</kbd><span class="hk-plus">+</span><kbd>Alt</kbd><span class="hk-plus">+</span><kbd>↑/↓</kbd></span></div>
+              <div class="hk-row"><span class="hk-action">Move line up / down</span><span class="hk-keys"><kbd>Alt</kbd><span class="hk-plus">+</span><kbd>↑/↓</kbd></span></div>
+              <div class="hk-row"><span class="hk-action">Delete line</span><span class="hk-keys"><kbd>Ctrl</kbd><span class="hk-plus">+</span><kbd>Shift</kbd><span class="hk-plus">+</span><kbd>K</kbd></span></div>
+              <div class="hk-row"><span class="hk-action">Select word / select line</span><span class="hk-keys"><kbd>Ctrl</kbd><span class="hk-plus">+</span><kbd>D</kbd><span class="hk-sep">/</span><kbd>Ctrl</kbd><span class="hk-plus">+</span><kbd>L</kbd></span></div>
+              <div class="hk-row"><span class="hk-action">Indent / outdent selection</span><span class="hk-keys"><kbd>Tab</kbd><span class="hk-sep">/</span><kbd>Shift</kbd><span class="hk-plus">+</span><kbd>Tab</kbd></span></div>
+              <div class="hk-row"><span class="hk-action">Rename selected item in Explorer</span><span class="hk-keys"><kbd>F2</kbd></span></div>
+            </div>
+          </section>
+          <div class="home-keys-col">
+            <section class="home-keys-card">
+              <div class="hk-card-head"><span class="eyebrow">WORKSPACE</span><h3>IDE Layout &amp; Panels</h3></div>
+              <div class="hk-list">
+                <div class="hk-row"><span class="hk-action">Build &amp; Compile design</span><span class="hk-keys"><kbd>F7</kbd><span class="hk-sep">/</span><kbd>Ctrl</kbd><span class="hk-plus">+</span><kbd>Shift</kbd><span class="hk-plus">+</span><kbd>B</kbd></span></div>
+                <div class="hk-row"><span class="hk-action">Flash compiled design to board</span><span class="hk-keys"><kbd>Ctrl</kbd><span class="hk-plus">+</span><kbd>B</kbd></span></div>
+                <div class="hk-row"><span class="hk-action">Settings &amp; Theme Studio</span><span class="hk-keys"><kbd>Ctrl</kbd><span class="hk-plus">+</span><kbd>,</kbd></span></div>
+                <div class="hk-row"><span class="hk-action">Toggle Project Explorer</span><span class="hk-keys"><kbd>Ctrl</kbd><span class="hk-plus">+</span><kbd>Shift</kbd><span class="hk-plus">+</span><kbd>E</kbd></span></div>
+                <div class="hk-row"><span class="hk-action">Toggle integrated terminal</span><span class="hk-keys"><kbd>Ctrl</kbd><span class="hk-plus">+</span><kbd>`</kbd></span></div>
+                <div class="hk-row"><span class="hk-action">Toggle code editor pane</span><span class="hk-keys"><kbd>Ctrl</kbd><span class="hk-plus">+</span><kbd>E</kbd></span></div>
+                <div class="hk-row"><span class="hk-action">Toggle 3D / 2D board viewport</span><span class="hk-keys"><kbd>Alt</kbd><span class="hk-plus">+</span><kbd>B</kbd></span></div>
+                <div class="hk-row"><span class="hk-action">Toggle full screen</span><span class="hk-keys"><kbd>F11</kbd></span></div>
+              </div>
+            </section>
+            <section class="home-keys-card">
+              <div class="hk-card-head"><span class="eyebrow">HARDWARE CONTROLS</span><h3>Simulation &amp; 3D Board</h3></div>
+              <div class="hk-list">
+                <div class="hk-row"><span class="hk-action">Run / Pause simulation</span><span class="hk-keys"><kbd>Space</kbd></span></div>
+                <div class="hk-row"><span class="hk-action">Step single clock cycle</span><span class="hk-keys"><kbd>.</kbd></span></div>
+                <div class="hk-row"><span class="hk-action">Hold momentary tactile keys S1–S4</span><span class="hk-keys"><kbd>1</kbd><span class="hk-sep">–</span><kbd>4</kbd></span></div>
+                <div class="hk-row"><span class="hk-action">Toggle latching DIP levers 1–4</span><span class="hk-keys"><kbd>Alt</kbd><span class="hk-plus">+</span><kbd>1–4</kbd></span></div>
+                <div class="hk-row"><span class="hk-action">Hold Reset button (PIN_25)</span><span class="hk-keys"><kbd>R</kbd></span></div>
+                <div class="hk-row"><span class="hk-action">Switch Interact / Select tool</span><span class="hk-keys"><kbd>V</kbd></span></div>
+                <div class="hk-row"><span class="hk-action">Center camera on selected part</span><span class="hk-keys"><kbd>F</kbd></span></div>
+                <div class="hk-row"><span class="hk-action">Photo Studio / toggle HUD</span><span class="hk-keys"><kbd>P</kbd><span class="hk-sep">/</span><kbd>H</kbd></span></div>
+                <div class="hk-row"><span class="hk-action">Back / Exit Photo Studio / dismiss</span><span class="hk-keys"><kbd>Esc</kbd></span></div>
+              </div>
+            </section>
+            <section class="home-keys-card">
+              <div class="hk-card-head"><span class="eyebrow">WAVEFORMS</span><h3>Logic Analyzer Gestures</h3></div>
+              <div class="hk-list">
+                <div class="hk-row"><span class="hk-action">Zoom timeline around cursor</span><span class="hk-keys"><kbd>Ctrl</kbd><span class="hk-plus">+</span><kbd>Wheel</kbd><span class="hk-sep">/</span><kbd>Pinch</kbd></span></div>
+                <div class="hk-row"><span class="hk-action">Pan waveform horizontally</span><span class="hk-keys"><kbd>Shift</kbd><span class="hk-plus">+</span><kbd>Wheel</kbd><span class="hk-sep">/</span><kbd>Drag</kbd></span></div>
+              </div>
+            </section>
+          </div>
+        </div>
+        <p id="homeKeysEmpty" class="empty hidden">No matching shortcuts found.</p>
+      </div>
+    </div>
     <div id="homeAboutPage" class="home-subpage home-about-page hidden" aria-label="About Trace FPGA Workbench">
       <div class="home-page-head">
         <div class="home-page-head-left">
@@ -644,7 +719,6 @@
 <dialog id="exitWorkbenchDialog" class="confirm-dialog" aria-labelledby="exitWbTitle"><div class="dialog-head"><div><span class="eyebrow">EXIT WORKBENCH</span><h2 id="exitWbTitle">Save project changes before exiting?</h2></div><button class="icon-btn" type="button" data-close="exitWorkbenchDialog" aria-label="Cancel and stay in workbench">×</button></div><div class="confirm-body"><p id="exitWbText">Choose how to handle <strong id="exitWbProject">Counter demo</strong> before closing Trace FPGA Workbench.</p><div id="exitWbImpact" class="confirm-impact-stack hidden"></div><p id="exitWbDetail" class="hint">Saving writes your project files to disk before closing. Discarding reverts unsaved project changes and closes immediately.</p></div><div class="dialog-foot confirm-foot"><button id="exitWbCancel" type="button" class="btn" data-close="exitWorkbenchDialog">Cancel</button><div class="confirm-actions"><button id="exitWbDiscard" type="button" class="btn confirm-discard">Discard &amp; Exit</button><button id="exitWbSave" type="button" class="btn dark">Save All &amp; Exit</button></div></div></dialog>
 <dialog id="exitHomeDialog" class="confirm-dialog" aria-labelledby="exitHomeTitle"><div class="dialog-head"><div><span class="eyebrow">EXIT APPLICATION</span><h2 id="exitHomeTitle">Exit app?</h2></div><button class="icon-btn" type="button" data-close="exitHomeDialog" aria-label="Cancel">×</button></div><div class="confirm-body"><p>Are you sure you want to exit Trace FPGA Workbench?</p><label class="exit-dont-ask"><input id="exitHomeDontAsk" type="checkbox"><span>Do not ask again</span></label></div><div class="dialog-foot confirm-foot"><button id="exitHomeNo" type="button" class="btn" data-close="exitHomeDialog">No</button><div class="confirm-actions"><button id="exitHomeYes" type="button" class="btn dark">Yes</button></div></div></dialog>
 <dialog id="projectSwitchDialog" class="confirm-dialog" aria-labelledby="psTitle"><div class="dialog-head"><div><span class="eyebrow">SWITCH WORKSPACE</span><h2 id="psTitle">How would you like to open this project?</h2></div><button class="icon-btn" type="button" data-close="projectSwitchDialog" aria-label="Cancel">×</button></div><div class="confirm-body"><p id="psText">You currently have <strong id="psCurrentProject">Counter demo</strong> open in this window.</p><div id="psImpact" class="confirm-impact-stack hidden"></div><p id="psDetail" class="hint">Open in a new Trace window to keep both projects running independently, or switch in this window.</p></div><div class="dialog-foot confirm-foot"><button id="psCancel" type="button" class="btn" data-close="projectSwitchDialog">Cancel</button><div class="confirm-actions"><button id="psNewWindow" type="button" class="btn">New Trace Window ↗</button><button id="psDiscard" type="button" class="btn confirm-discard">Discard &amp; Replace Here</button><button id="psSave" type="button" class="btn dark">Save All &amp; Replace Here</button></div></div></dialog>
-<dialog id="keysDialog"><div class="dialog-head"><h2>Keyboard shortcuts</h2><button class="icon-btn" data-close="keysDialog" aria-label="Close shortcuts">×</button></div><div class="about-content"><dl><dt>Editor &amp; Files (VS Code Standard)</dt><dd><code>Ctrl+S</code> Save File · <code>Ctrl+Alt+S</code> Save File As · <code>Ctrl+Shift+S</code> Save Project (.qpf/.qsf) · <code>Ctrl+O</code> Add / Open Files · <code>Ctrl+Alt+N</code> New File · <code>Ctrl+W</code> Close Active Tab · <code>Ctrl+Tab</code> / <code>Ctrl+Shift+Tab</code> Next / Prev Tab · <code>Alt+Z</code> Toggle Word Wrap · <code>Ctrl+/</code> Toggle Line Comment · <code>Shift+Alt+↑/↓</code> Duplicate Line · <code>Alt+↑/↓</code> Move Line · <code>Ctrl+Shift+K</code> Delete Line · <code>Ctrl+D</code> Select Word · <code>Ctrl+L</code> Select Line · <code>Tab</code> / <code>Shift+Tab</code> Indent / Outdent · <code>F2</code> Rename in Explorer</dd><dt>IDE Layout &amp; Panels</dt><dd><code>Ctrl+,</code> Settings &amp; Theme Studio · <code>F7</code> / <code>Ctrl+Shift+B</code> Build &amp; Compile · <code>Ctrl+B</code> Flash to Board · <code>Ctrl+Shift+E</code> Project Explorer · <code>Ctrl+`</code> Toggle Integrated Terminal · <code>Ctrl+E</code> Toggle Editor Pane · <code>Alt+B</code> Toggle 3D Board Viewport · <code>F11</code> Toggle Full Screen</dd><dt>Simulation &amp; 3D Board</dt><dd><code>Space</code> Run / Pause · <code>.</code> Step cycle · Hold <code>1–4</code> Tactile keys S1–S4 · <code>Alt+1–4</code> Toggle DIP 1–4 · Hold <code>R</code> Reset · <code>V</code> Interact / Select mode · <code>F</code> Center selected part · <code>P</code> Photo Studio · <code>H</code> Toggle Photo Studio HUD · <code>Esc</code> Exit Photo Studio / dismiss popups</dd></dl></div></dialog>
 <dialog id="fileBrowserDialog" class="fb-dialog" aria-labelledby="fbTitle">
   <div class="dialog-head">
     <div><span id="fbEyebrow" class="eyebrow">FILE EXPLORER</span><h2 id="fbTitle">Browse Files &amp; Folders</h2></div>
