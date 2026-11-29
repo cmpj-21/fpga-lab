@@ -936,9 +936,11 @@ function applyRtlBatchResult({ cyclesRun, execMs, nSamples, stride, offsets, fla
       if (idx !== -1) template[idx] = S.inputs[id];
     }
   }
+  const clkSigIdx = clockId() >= 0 ? S.sim.signals.findIndex(s => s.id === clockId()) : -1;
   const samples = new Array(nSamples);
   for (let i = 0; i < nSamples; i++) {
     const row = template.slice();
+    if (clkSigIdx !== -1) row[clkSigIdx] = cyclesRun > 0 ? ((i & 1) ? '0' : '1') : '0';
     const base = i * stride;
     for (let k = 0; k < rtlSignalMap.length; k++) {
       const m = rtlSignalMap[k];
