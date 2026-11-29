@@ -432,21 +432,25 @@
   <section id="homeView" class="home-view" aria-label="Trace IDE Welcome Screen">
     <header class="home-topbar">
       <div class="home-brand-wrap">
-        <span class="brand"><span class="brand-mark">t</span><span>trace<span class="brand-period">.</span></span></span>
+        <button id="homeBrandBtn" type="button" class="brand home-brand-btn" title="Trace Home Dashboard"><span class="brand-mark">t</span><span>trace<span class="brand-period">.</span></span></button>
         <span class="header-divider"></span>
         <span class="home-subtitle">VHDL IDE &amp; 3D FPGA Hardware Simulator</span>
         <span class="home-device-chip mono">RZ-EasyFPGA A2.2 · Cyclone IV EP4CE6E22C8N</span>
       </div>
       <div class="home-top-actions">
-        <button id="homeTutorialBtn" class="btn" title="Open interactive Trace FPGA Workbench Tutorial (TUTORIAL.md)">Tutorial</button>
-        <button id="homeShortcutsBtn" class="btn" title="View keyboard shortcuts">Shortcuts</button>
-        <button id="homeThemeBtn" class="btn" title="Switch color theme">Theme</button>
-        <button id="homeSettingsBtn" class="btn" title="Settings &amp; Theme Customizer (Ctrl+,)">Settings</button>
-        <button id="homeAboutBtn" class="btn" title="Simulation capabilities and limits">About</button>
-        <button id="homeContinueBtn" class="btn dark hidden" title="Return to active IDE workbench (Esc)">Continue to Workbench <span>→</span></button>
+        <nav class="home-nav-group" aria-label="Home pages">
+          <button id="homeDashBtn" type="button" class="btn home-nav-btn active" data-home-page="dashboard" title="Home Dashboard">Home</button>
+          <button id="homeTutorialBtn" type="button" class="btn home-nav-btn" data-home-page="tutorial" title="Open Trace FPGA Workbench User Tutorial">Tutorial</button>
+          <button id="homeAboutBtn" type="button" class="btn home-nav-btn" data-home-page="about" title="Simulation capabilities, engine info, and limits">About</button>
+        </nav>
+        <span class="header-divider home-actions-sep"></span>
+        <button id="homeShortcutsBtn" type="button" class="btn" title="View keyboard shortcuts">Shortcuts</button>
+        <button id="homeThemeBtn" type="button" class="btn" title="Switch color theme">Theme</button>
+        <button id="homeSettingsBtn" type="button" class="btn" title="Settings &amp; Theme Customizer (Ctrl+,)">Settings</button>
+        <button id="homeContinueBtn" type="button" class="btn dark hidden" title="Return to active IDE workbench (Esc)">Continue to Workbench <span>→</span></button>
       </div>
     </header>
-    <div class="home-body">
+    <div id="homeDashboardPage" class="home-body">
       <div class="home-hero-banner">
         <div class="home-hero-card">
           <div class="home-status-row">
@@ -519,6 +523,102 @@
           </div>
           <div class="hdl-root-bar"><span id="homeHdlRoot" class="hdl-root-path mono" title="Local HDL library folder">—</span><button id="homeChangeHdlRoot" type="button" class="text-btn" title="Choose Local HDL library folder">Change folder…</button></div>
           <div id="homeHdlList" class="home-hdl-list"><p class="empty">Reading local files…</p></div>
+        </div>
+      </div>
+    </div>
+    <div id="homeTutorialPage" class="home-subpage home-tutorial-page hidden" aria-label="Trace User Tutorial">
+      <div class="home-page-head">
+        <div class="home-page-head-left">
+          <button id="homeTutBackBtn" type="button" class="btn home-back-btn">← Back to Home</button>
+          <div>
+            <span class="eyebrow">DOCUMENTATION · TUTORIAL.MD</span>
+            <h2>Trace FPGA Workbench — User Tutorial</h2>
+          </div>
+        </div>
+        <div class="home-page-head-actions">
+          <input id="homeTutSearch" class="search" type="search" placeholder="Filter sections…" aria-label="Filter tutorial sections">
+          <button id="homeTutOpenTabBtn" type="button" class="btn hidden" title="Open TUTORIAL.md side-by-side inside the workbench code editor">Open in Editor Tab ↗</button>
+        </div>
+      </div>
+      <div class="home-tut-shell">
+        <aside class="home-tut-sidebar" aria-label="Tutorial contents">
+          <span class="eyebrow">CONTENTS</span>
+          <nav id="homeTutToc" class="home-tut-toc"></nav>
+        </aside>
+        <div id="homeTutScroll" class="home-tut-scroll">
+          <article id="homeTutContent" class="md-preview home-tut-md">
+            <p class="empty">Loading tutorial…</p>
+          </article>
+        </div>
+      </div>
+    </div>
+    <div id="homeAboutPage" class="home-subpage home-about-page hidden" aria-label="About Trace FPGA Workbench">
+      <div class="home-page-head">
+        <div class="home-page-head-left">
+          <button id="homeAboutBackBtn" type="button" class="btn home-back-btn">← Back to Home</button>
+          <div>
+            <span class="eyebrow">SIMULATION MODEL &amp; CAPABILITIES</span>
+            <h2>About Trace FPGA Workbench</h2>
+          </div>
+        </div>
+        <div class="home-page-head-actions">
+          <button id="homeAboutTutorialBtn" type="button" class="btn">User Tutorial</button>
+          <button id="homeAboutKeysBtn" type="button" class="btn">Shortcuts</button>
+          <button id="homeAboutUpdateBtn" type="button" class="btn dark">Check for Updates</button>
+        </div>
+      </div>
+      <div class="home-about-scroll">
+        <div class="home-about-inner">
+          <div class="home-about-hero">
+            <div class="home-about-hero-copy">
+              <span class="eyebrow">WHAT THIS LAB MODELS</span>
+              <h1>A digital workbench. Not a physical circuit solver<span>.</span></h1>
+              <p>Trace compiles and executes real VHDL designs locally on your machine using GHDL, a native VPI bridge, and a compiled RTL high-frequency stepper — mapped onto an interactive RZ-EasyFPGA A2.2 (Cyclone IV EP4CE6E22C8N) development board.</p>
+            </div>
+            <div class="home-about-meta">
+              <div class="home-about-stat"><span class="eyebrow">APPLICATION VERSION</span><strong id="aboutVersionVal" class="mono">Checking…</strong></div>
+              <div class="home-about-stat"><span class="eyebrow">SIMULATION ENGINE</span><strong id="aboutEngineVal" class="mono">GHDL + Native VPI · RTL</strong></div>
+              <div class="home-about-stat"><span class="eyebrow">TARGET HARDWARE</span><strong class="mono">RZ-EasyFPGA A2.2 · EP4CE6E22C8N</strong></div>
+              <div class="home-about-stat"><span class="eyebrow">EXECUTION</span><strong class="mono">100% Local · Offline-First</strong></div>
+            </div>
+          </div>
+          <div class="home-about-grid">
+            <section class="home-about-card">
+              <span class="eyebrow">ENGINE</span>
+              <h3>Logic &amp; timing</h3>
+              <p>VHDL compiled and executed by the installed GHDL engine, connected through a native VPI bridge. When no SDF annotation is present, GHDL can also synthesize the design into an RTL stepper for high-frequency burst execution. Nine-state logic, native assertions, event timing, ideal clock stimulus and native VCD capture. The website itself is not a certified verification tool.</p>
+            </section>
+            <section class="home-about-card">
+              <span class="eyebrow">3D / 2D BOARD</span>
+              <h3>Board visualization</h3>
+              <p>Photo-referenced component layout, active-low keys and LEDs, and multiplexed display persistence. The model is illustrative, not a dimensionally certified CAD model.</p>
+            </section>
+            <section class="home-about-card warn">
+              <span class="eyebrow">SCOPE BOUNDARIES</span>
+              <h3>Not simulated</h3>
+              <p>Voltage, current, power consumption, analog transients, signal integrity, metastability, thermal behavior, or FPGA place-and-route timing. Peripheral chips are visual references, not complete electronic models.</p>
+            </section>
+            <section class="home-about-card">
+              <span class="eyebrow">SUPPORTED FORMATS</span>
+              <h3>Files &amp; projects</h3>
+              <p>VHD/VHDL and VHO netlists compile locally; vendor netlists require their matching VHDL primitive libraries. CF files are GHDL indexes: include their source files and set the correct libraries. QPF/QSF open or save native Quartus-style projects; QSF imports pin assignments, not a Quartus build. MD files display as documentation. SDF requires matching VITAL timing models and an instance path. HEX/MIF/MEM/TXT/DAT files are provided to the testbench as data; they do not configure the FPGA. VCD replays digital and real traces with selectable board scope. User-supplied Verilog/SystemVerilog and proprietary bitstreams cannot execute in this GHDL installation.</p>
+            </section>
+            <section class="home-about-card">
+              <span class="eyebrow">HARD CAPS</span>
+              <h3>Resource limits</h3>
+              <p>Four simultaneous simulations, 100 source/data files, 512 observed native signals, 4096 bits per signal, 16 hierarchy levels. Live sessions use rolling in-memory VCD history (up to 25,000 timestamps) so continuous runs never hit disk-file size limits; the on-screen analyzer keeps a separate 10,000/40,000/100,000-sample rolling window per signal, and VCD replay accepts 32 MB and 250,000 timestamps. Native simulation runs up to ~5 hours of 64-bit femtosecond time per session; the GHDL/VPI path burst-steps high-frequency clocks up to 131,072 cycles per frame, while the compiled RTL runner can step up to 2,500,000 cycles per frame.</p>
+            </section>
+            <section class="home-about-card">
+              <span class="eyebrow">SECURITY &amp; PRIVACY</span>
+              <h3>Local execution</h3>
+              <p>Run only trusted HDL. GHDL testbenches execute locally and may access files; this workbench is not a security sandbox. Projects autosave in this browser and can be exported as JSON; simulation processes and waveform history are not restored after closing the page.</p>
+            </section>
+            <section class="home-about-card warn full-span">
+              <span class="eyebrow">HARDWARE SAFETY</span>
+              <h3>Physical hardware</h3>
+              <p>No JTAG connection. SOF/POF files are inspected, never “programmed.” Verify pin assignments and I/O standards against your exact board schematic before using real hardware.</p>
+            </section>
+          </div>
         </div>
       </div>
     </div>
@@ -597,7 +697,6 @@
 </dialog>
 <dialog id="explorerActionDialog" class="confirm-dialog" aria-labelledby="eaTitle"><div class="dialog-head"><div><span id="eaEyebrow" class="eyebrow">FILE EXPLORER</span><h2 id="eaTitle">Rename</h2></div><button class="icon-btn" type="button" data-close="explorerActionDialog" aria-label="Cancel">×</button></div><form id="eaForm"><div class="confirm-body"><p id="eaText"></p><input id="eaInput" class="search mono hidden" autocomplete="off" spellcheck="false"><p id="eaHint" class="hint hidden"></p></div><div class="dialog-foot confirm-foot"><button id="eaCancel" type="button" class="btn" data-close="explorerActionDialog">Cancel</button><div class="confirm-actions"><button id="eaConfirm" type="submit" class="btn dark">Confirm</button></div></div></form></dialog>
 <div id="explorerMenu" class="ctx-menu hidden" role="menu" aria-label="Explorer context menu"></div>
-<dialog id="aboutDialog"><div class="dialog-head"><h2>What this lab models</h2><button class="icon-btn" data-close="aboutDialog" aria-label="Close capabilities">×</button></div><div class="about-content"><p class="intro">A digital workbench.<br>Not a physical circuit solver.</p><dl><dt>Logic & timing</dt><dd>VHDL compiled and executed by the installed GHDL engine, connected through a native VPI bridge. When no SDF annotation is present, GHDL can also synthesize the design into an RTL stepper for high-frequency burst execution. Nine-state logic, native assertions, event timing, ideal clock stimulus and native VCD capture. The website itself is not a certified verification tool.</dd><dt>Board visualization</dt><dd>Photo-referenced component layout, active-low keys and LEDs, and multiplexed display persistence. The model is illustrative, not a dimensionally certified CAD model.</dd><dt>Not simulated</dt><dd>Voltage, current, power consumption, analog transients, signal integrity, metastability, thermal behavior, or FPGA place-and-route timing. Peripheral chips are visual references, not complete electronic models.</dd><dt>Files & projects</dt><dd>VHD/VHDL and VHO netlists compile locally; vendor netlists require their matching VHDL primitive libraries. CF files are GHDL indexes: include their source files and set the correct libraries. QPF/QSF open or save native Quartus-style projects; QSF imports pin assignments, not a Quartus build. MD files display as documentation. SDF requires matching VITAL timing models and an instance path. HEX/MIF/MEM/TXT/DAT files are provided to the testbench as data; they do not configure the FPGA. VCD replays digital and real traces with selectable board scope. User-supplied Verilog/SystemVerilog and proprietary bitstreams cannot execute in this GHDL installation.</dd><dt>Resource limits</dt><dd>Four simultaneous simulations, 100 source/data files, 512 observed native signals, 4096 bits per signal, 16 hierarchy levels. Live sessions use rolling in-memory VCD history (up to 25,000 timestamps) so continuous runs never hit disk-file size limits; the on-screen analyzer keeps a separate 10,000/40,000/100,000-sample rolling window per signal, and VCD replay accepts 32 MB and 250,000 timestamps. Native simulation runs up to ~5 hours of 64-bit femtosecond time per session; the GHDL/VPI path burst-steps high-frequency clocks up to 131,072 cycles per frame, while the compiled RTL runner can step up to 2,500,000 cycles per frame.</dd><dt>Local execution</dt><dd>Run only trusted HDL. GHDL testbenches execute locally and may access files; this workbench is not a security sandbox. Projects autosave in this browser and can be exported as JSON; simulation processes and waveform history are not restored after closing the page.</dd><dt>Physical hardware</dt><dd>No JTAG connection. SOF/POF files are inspected, never “programmed.” Verify pin assignments and I/O standards against your exact board schematic before using real hardware.</dd></dl></div></dialog>
 <div id="themePopover" class="theme-pop hidden" role="dialog" aria-label="Quick Theme Switcher">
   <div class="tp-head">
     <span class="eyebrow">COLOR THEMES</span>

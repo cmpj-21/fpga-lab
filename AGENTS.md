@@ -109,8 +109,8 @@ Whenever making code modifications or feature enhancements, determine which docu
 |---|---|---|
 | **1. UI Controls & Gestures:** Added or changed buttons, sliders, shortcuts, or mouse/touchpad gestures. | **`TUTORIAL.md` only** | Section 3 (*Find your way around*), Section 7 (*Waveforms*), Section 15 (*Keyboard reference*). |
 | **2. Hardware Pin Mappings:** Modified default pin assignments or board net names in `boardDef.js`. | **`TUTORIAL.md` only** | Section 6 (*Common reference mappings table*). |
-| **3. Hard Limits & Resource Caps:** Altered session limits, VCD/waveform history caps, or the ~5 hour timing ceiling. | **BOTH `TUTORIAL.md` & `About` Dialog** | `TUTORIAL.md` Section 15 (*Practical limits*) AND `public/index.html` (`#aboutDialog` `<dt>Resource limits</dt>`). |
-| **4. Engine Physics & Formats:** Added file extensions, vendor libraries (e.g. `altera_mf`), or peripheral models. | **`About` Dialog primarily** (+ `TUTORIAL.md` Sec 13) | `public/index.html` (`#aboutDialog` `<dt>Logic & timing</dt>` or `<dt>Not simulated</dt>`) AND `TUTORIAL.md` Section 13. |
+| **3. Hard Limits & Resource Caps:** Altered session limits, VCD/waveform history caps, or the ~5 hour timing ceiling. | **BOTH `TUTORIAL.md` & `About` Page** | `TUTORIAL.md` Section 15 (*Practical limits*) AND `public/index.html` (`#homeAboutPage` *Resource limits* card). |
+| **4. Engine Physics & Formats:** Added file extensions, vendor libraries (e.g. `altera_mf`), or peripheral models. | **`About` Page primarily** (+ `TUTORIAL.md` Sec 13) | `public/index.html` (`#homeAboutPage` *Logic & timing* or *Not simulated* cards) AND `TUTORIAL.md` Section 13. |
 | **5. Entry-Point Documentation:** Changed quick-start steps, requirements, or the supported test commands. | **`README.md` + `TUTORIAL.md`** | `README.md` overview/quick start/tests AND `TUTORIAL.md` Section 1 (*Launch the website*). |
 
 ---

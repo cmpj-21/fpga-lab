@@ -1698,18 +1698,64 @@ export function createIde(api) {
     }
   }
   let hasActiveSession = false;
+  let homePage = 'dashboard';
+  let homeSubpageReturn = 'dashboard';
   function syncHomeContinue() {
-    $('#homeContinueBtn')?.classList.toggle('hidden', !hasActiveSession || !S.sources.length);
+    const canReturnWb = !!(hasActiveSession && S.sources.length);
+    $('#homeContinueBtn')?.classList.toggle('hidden', !canReturnWb);
+    $('#homeTutOpenTabBtn')?.classList.toggle('hidden', !canReturnWb);
+    const backText = (homeSubpageReturn === 'workbench' && canReturnWb) ? '← Back to Workbench' : '← Back to Home';
+    if ($('#homeTutBackBtn')) $('#homeTutBackBtn').textContent = backText;
+    if ($('#homeAboutBackBtn')) $('#homeAboutBackBtn').textContent = backText;
   }
-  function showHome(visible = true, { clearSession = false } = {}) {
+  function setHomePage(page = 'dashboard', { returnTo } = {}) {
+    const next = (page === 'tutorial' || page === 'about') ? page : 'dashboard';
+    homePage = next;
+    if (next === 'dashboard') homeSubpageReturn = 'dashboard';
+    else if (returnTo) homeSubpageReturn = returnTo;
+    $('#homeDashboardPage')?.classList.toggle('hidden', next !== 'dashboard');
+    $('#homeTutorialPage')?.classList.toggle('hidden', next !== 'tutorial');
+    $('#homeAboutPage')?.classList.toggle('hidden', next !== 'about');
+    $$('.home-nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.homePage === next));
+    syncHomeContinue();
+    if (next === 'tutorial' && $('#homeTutScroll')) $('#homeTutScroll').scrollTop = 0;
+    if (next === 'about') {
+      const sc = $('#homeAboutPage .home-about-scroll');
+      if (sc) sc.scrollTop = 0;
+    }
+  }
+  function leaveHomeSubpage() {
+    if (homeSubpageReturn === 'workbench' && hasActiveSession && S.sources.length) {
+      showHome(false);
+      return;
+    }
+    setHomePage('dashboard', { returnTo: 'dashboard' });
+  }
+  function showHome(visible = true, { clearSession = false, page = 'dashboard', returnTo } = {}) {
     const view = $('#homeView');
     if (!view) return;
-    if (!visible) hasActiveSession = true;
-    else if (clearSession) { hasActiveSession = false; closeProjectWatcher(); }
-    syncHomeContinue();
-    if (visible) renderHome();
+    if (!visible) {
+      hasActiveSession = true;
+      homePage = 'dashboard';
+      homeSubpageReturn = 'dashboard';
+    } else if (clearSession) {
+      hasActiveSession = false;
+      homeSubpageReturn = 'dashboard';
+      closeProjectWatcher();
+    }
+    if (visible) {
+      setHomePage(page, { returnTo: returnTo || (page === 'dashboard' ? 'dashboard' : homeSubpageReturn) });
+      renderHome();
+    } else {
+      syncHomeContinue();
+    }
     view.classList.toggle('hidden', !visible);
-    $('#btnHome')?.classList.toggle('active', visible);
+    $('#btnHome')?.classList.toggle('active', visible && homePage === 'dashboard');
+    $('#btnAbout')?.classList.toggle('active', visible && homePage === 'about');
+  }
+  function openAbout({ fromWorkbench } = {}) {
+    const fromWb = fromWorkbench !== undefined ? !!fromWorkbench : !!$('#homeView')?.classList.contains('hidden');
+    showHome(true, { clearSession: false, page: 'about', returnTo: fromWb ? 'workbench' : 'dashboard' });
   }
   function resumeWorkbench() {
     if (!hasActiveSession || !S.sources.length) return;
@@ -2368,15 +2414,106 @@ export function createIde(api) {
     }
   }
 
-  async function openTutorial() {
+  let tutorialTextCache = '';
+  let tutorialRendered = false;
+  let tutorialHeadings = [];
+
+  function scrollMarkdownAnchor(container, scrollHost, hash) {
+    if (!container || !hash) return false;
+    const raw = decodeURIComponent(String(hash).replace(/^#/, '')).trim().toLowerCase();
+    if (!raw) return false;
+    const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const target = [...container.querySelectorAll('h1, h2, h3, h4, h5, h6')].find(h => {
+      const id = (h.id || '').toLowerCase();
+      return id === raw || norm(id) === norm(raw) || norm(h.textContent) === norm(raw);
+    });
+    if (!target) return false;
+    if (scrollHost) {
+      const top = target.getBoundingClientRect().top - scrollHost.getBoundingClientRect().top + scrollHost.scrollTop - 16;
+      scrollHost.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    } else {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    return true;
+  }
+
+  function syncTutorialTocActive() {
+    const scrollHost = $('#homeTutScroll');
+    const toc = $('#homeTutToc');
+    if (!scrollHost || !toc || !tutorialHeadings.length) return;
+    const hostTop = scrollHost.getBoundingClientRect().top;
+    let activeId = tutorialHeadings[0]?.id || '';
+    for (const h of tutorialHeadings) {
+      if (h.getBoundingClientRect().top - hostTop <= 88) activeId = h.id;
+      else break;
+    }
+    toc.querySelectorAll('.home-tut-toc-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.target === activeId);
+    });
+  }
+
+  function renderTutorialToc(filterText = '') {
+    const toc = $('#homeTutToc');
+    if (!toc) return;
+    const q = String(filterText || '').trim().toLowerCase();
+    toc.replaceChildren();
+    let shown = 0;
+    for (const h of tutorialHeadings) {
+      const title = (h.textContent || '').trim();
+      if (q && !title.toLowerCase().includes(q)) continue;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'home-tut-toc-btn';
+      btn.dataset.target = h.id;
+      btn.textContent = title;
+      btn.onclick = () => {
+        scrollMarkdownAnchor($('#homeTutContent'), $('#homeTutScroll'), `#${h.id}`);
+        toc.querySelectorAll('.home-tut-toc-btn').forEach(b => b.classList.toggle('active', b === btn));
+      };
+      toc.append(btn);
+      shown++;
+    }
+    if (!shown) {
+      const empty = document.createElement('p');
+      empty.className = 'empty';
+      empty.textContent = 'No matching sections.';
+      toc.append(empty);
+    } else {
+      syncTutorialTocActive();
+    }
+  }
+
+  function renderTutorialReader(mdText) {
+    const content = $('#homeTutContent');
+    if (!content) return;
+    content.innerHTML = renderMarkdownHtml(mdText);
+    tutorialHeadings = [...content.querySelectorAll('h2')].filter(h => {
+      const txt = (h.textContent || '').trim().toLowerCase();
+      return txt && txt !== 'contents';
+    });
+    renderTutorialToc($('#homeTutSearch')?.value || '');
+    tutorialRendered = true;
+  }
+
+  async function openTutorial({ fromWorkbench, inTab = false } = {}) {
     try {
-      const res = await fetch('/api/tutorial');
-      const data = await res.json();
-      if (!res.ok || !data.text) throw new Error('Could not load TUTORIAL.md.');
-      showHome(false);
-      if (!$('#sourceDialog')?.open) setEditorPaneOpen(true);
-      mountDocTab('TUTORIAL.md', data.text, { diskOnly: true, focus: false });
-      setMarkdownMode('view');
+      if (!tutorialTextCache) {
+        const res = await fetch('/api/tutorial');
+        const data = await res.json();
+        if (!res.ok || !data.text) throw new Error('Could not load TUTORIAL.md.');
+        tutorialTextCache = data.text;
+      }
+      if (inTab) {
+        showHome(false);
+        if (!$('#sourceDialog')?.open) setEditorPaneOpen(true);
+        mountDocTab('TUTORIAL.md', tutorialTextCache, { diskOnly: true, focus: false });
+        setMarkdownMode('view');
+        return;
+      }
+      if (!tutorialRendered) renderTutorialReader(tutorialTextCache);
+      const fromWb = fromWorkbench !== undefined ? !!fromWorkbench : !!$('#homeView')?.classList.contains('hidden');
+      showHome(true, { clearSession: false, page: 'tutorial', returnTo: fromWb ? 'workbench' : 'dashboard' });
+      requestAnimationFrame(syncTutorialTocActive);
     } catch (e) {
       api.toast(e.message, 'err');
     }
@@ -3277,8 +3414,8 @@ export function createIde(api) {
     restart: () => $('#btnReset').click(),
     step: () => $('#btnStep').click(),
     run: () => $('#btnRun').click(),
-    tutorial: () => openTutorial(),
-    limits: () => $('#btnLimits').click(),
+    tutorial: () => openTutorial({ fromWorkbench: true }),
+    limits: () => openAbout({ fromWorkbench: true }),
     shortcuts: () => $('#keysDialog')?.showModal(),
     checkUpdates: () => window.__lab?.checkUpdates?.({ openDialog: true }),
   };
@@ -3568,7 +3705,10 @@ export function createIde(api) {
       if (!$('#homeView') || $('#homeView').classList.contains('hidden')) requestReturnHome();
       else resumeWorkbench();
     });
-    $('#homeContinueBtn')?.addEventListener('click', () => resumeWorkbench());
+    $('#homeContinueBtn')?.addEventListener('click', () => {
+      if (homeSubpageReturn === 'workbench' && hasActiveSession && S.sources.length) showHome(false);
+      else resumeWorkbench();
+    });
     $('#homeConfirmSave')?.addEventListener('click', () => confirmSaveAndReturnHome());
     $('#homeConfirmDiscard')?.addEventListener('click', () => confirmDiscardAndReturnHome());
     $('#homeConfirmCancel')?.addEventListener('click', () => { pendingFocusWizard = false; $('#homeConfirmDialog')?.close(); });
@@ -3614,9 +3754,31 @@ export function createIde(api) {
       await sw?.onSwitchHere?.();
     });
     $('#psCancel')?.addEventListener('click', () => { pendingSwitch = null; });
+    $('#homeBrandBtn')?.addEventListener('click', () => setHomePage('dashboard', { returnTo: 'dashboard' }));
+    $('#homeDashBtn')?.addEventListener('click', () => setHomePage('dashboard', { returnTo: 'dashboard' }));
     $('#homeThemeBtn')?.addEventListener('click', () => $('#btnTheme')?.click());
-    $('#homeAboutBtn')?.addEventListener('click', () => $('#btnAbout')?.click());
-    $('#homeTutorialBtn')?.addEventListener('click', () => openTutorial());
+    $('#homeAboutBtn')?.addEventListener('click', () => openAbout({ fromWorkbench: homeSubpageReturn === 'workbench' }));
+    $('#homeTutorialBtn')?.addEventListener('click', () => openTutorial({ fromWorkbench: homeSubpageReturn === 'workbench' }));
+    $('#homeTutBackBtn')?.addEventListener('click', () => leaveHomeSubpage());
+    $('#homeAboutBackBtn')?.addEventListener('click', () => leaveHomeSubpage());
+    $('#homeTutOpenTabBtn')?.addEventListener('click', () => openTutorial({ inTab: true }));
+    $('#homeAboutUpdateBtn')?.addEventListener('click', () => window.__lab?.checkUpdates?.({ openDialog: true }));
+    $('#homeAboutTutorialBtn')?.addEventListener('click', () => openTutorial({ fromWorkbench: homeSubpageReturn === 'workbench' }));
+    $('#homeAboutKeysBtn')?.addEventListener('click', () => $('#keysDialog')?.showModal());
+    $('#homeTutSearch')?.addEventListener('input', e => renderTutorialToc(e.target.value));
+    $('#homeTutScroll')?.addEventListener('scroll', syncTutorialTocActive, { passive: true });
+    $('#homeTutContent')?.addEventListener('click', e => {
+      const link = e.target.closest('a[href^="#"]');
+      if (!link) return;
+      e.preventDefault();
+      scrollMarkdownAnchor($('#homeTutContent'), $('#homeTutScroll'), link.getAttribute('href'));
+    });
+    $('#mdPreviewPane')?.addEventListener('click', e => {
+      const link = e.target.closest('a[href^="#"]');
+      if (!link) return;
+      e.preventDefault();
+      scrollMarkdownAnchor($('#mdPreviewPane'), $('#mdPreviewPane'), link.getAttribute('href'));
+    });
     $('#homeShortcutsBtn')?.addEventListener('click', () => $('#keysDialog')?.showModal());
     $('#homeOpenProjectBtn')?.addEventListener('click', () => api.openProjectFromDiskPath?.());
     $('#homeOpenBtn')?.addEventListener('click', () => $('#fileInput')?.click());
@@ -3692,9 +3854,11 @@ export function createIde(api) {
     openFile, openDiskFile, closeTab, closeDiskTabs, activate, commitAll, hasUnsaved, validateLibraries, saveActiveFile, saveActiveFileAs, saveAndCompile, saveAndFlash, syncFromSources, openFirst, updateStatus,
     refreshProjectTree, renderProjectTree, showNewFile, showNewFolder, closeExplorerMenu,
     setProblems, reportBuildFailure, resetLayout, setEditorPaneOpen, setBoardPaneOpen,
-    showHome, requestReturnHome, requestProjectSwitch, requestAppClose, toggleAppFullscreen, setSkipHomeExitConfirm, openNewProjectWizard, resumeWorkbench, captureBaseline, currentProjectTitle, renderHome, recordRecentProject, populateHomeHdl,
+    showHome, setHomePage, leaveHomeSubpage, openAbout, requestReturnHome, requestProjectSwitch, requestAppClose, toggleAppFullscreen, setSkipHomeExitConfirm, openNewProjectWizard, resumeWorkbench, captureBaseline, currentProjectTitle, renderHome, recordRecentProject, populateHomeHdl,
     openFileBrowserModal, toggleWordWrap, setMarkdownMode, openTutorial, cycleTab, toggleTerminalPane, ensureTerminalInitialized, updateTermCwd,
     applyEditorOptions, applyTerminalOptions, setWatchExternalEnabled, suppressExternalWatch,
+    getHomePage: () => homePage,
+    getHomeReturnTarget: () => homeSubpageReturn,
     get hasActiveSession() { return hasActiveSession; },
     get active() { return active; },
     get tabs() { return [...tabs]; },

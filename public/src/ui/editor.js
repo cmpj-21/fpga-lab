@@ -93,7 +93,8 @@ function formatInlineMarkdown(raw) {
   s = s.replace(/`([^`]+)`/g, '<code class="md-code-inline">$1</code>');
   s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   s = s.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
-  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|#[a-z0-9_-]+)\)/gi, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/gi, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  s = s.replace(/\[([^\]]+)\]\((#[a-z0-9_-]+)\)/gi, '<a href="$2">$1</a>');
   return s;
 }
 

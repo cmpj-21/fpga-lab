@@ -192,7 +192,7 @@ function uiSnapshot() {
     waves: $('#app')?.classList.contains('no-waves') ? 'hidden' : 'open',
     right: $('#right')?.classList.contains('hidden') ? 'closed' : ($$('.dock-tab.active')[0]?.dataset.docktab || 'open'),
     deck: $('#deck')?.classList.contains('hidden') ? 'closed' : 'open',
-    about: $('#aboutDialog')?.open ? 'open' : 'closed',
+    about: (!$('#homeView')?.classList.contains('hidden') && ide?.getHomePage?.() === 'about') ? 'open' : 'closed',
     keysDlg: $('#keysDialog')?.open ? 'open' : 'closed',
     homeDlg: $('#homeConfirmDialog')?.open ? 'open' : 'closed',
     newProjDlg: $('#newProjectDialog')?.open ? 'open' : 'closed',
@@ -3373,7 +3373,11 @@ function wire() {
       return;
     }
     const homeOpen = !!($('#homeView') && !$('#homeView').classList.contains('hidden'));
-    if (e.key === 'Escape' && !modalOpen && homeOpen) { if (ide?.hasActiveSession) ide.resumeWorkbench(); return; }
+    if (e.key === 'Escape' && !modalOpen && homeOpen) {
+      if (ide?.getHomePage?.() && ide.getHomePage() !== 'dashboard') { ide.leaveHomeSubpage?.(); return; }
+      if (ide?.hasActiveSession) ide.resumeWorkbench();
+      return;
+    }
     if (modalOpen) return;
     if (homeOpen) {
       if (mod && !e.altKey && e.key.toLowerCase() === 'o') { e.preventDefault(); $('#fileInput').click(); }
@@ -3652,7 +3656,7 @@ function wire() {
   $('#btnTools').onclick = () => (!$('#app').classList.contains('no-waves') || !$('#right').classList.contains('hidden')) ? closeBottomDock() : openBottomTab(lastBottomTab);
   $('#closeRight').onclick = closeBottomDock;
   $$('[data-ltab]').forEach(b => b.onclick = () => leftTab(b.dataset.ltab)); $$('[data-docktab]').forEach(b => b.onclick = () => openBottomTab(b.dataset.docktab));
-  for (const id of ['btnAbout', 'btnLimits']) $('#' + id).onclick = () => $('#aboutDialog').showModal();
+  for (const id of ['btnAbout', 'btnLimits']) $('#' + id).onclick = () => ide?.openAbout?.({ fromWorkbench: true });
   $$('[data-close]').forEach(b => b.onclick = () => $('#' + b.dataset.close).close());
   $('#consoleClear').onclick = () => { $('#consoleOut').replaceChildren(); $('#consoleCount').textContent = consoleCount = 0; };
   $('#consoleCopy').onclick = copyConsole;
@@ -4029,8 +4033,14 @@ async function boot() {
     logFile = health.logFile || '';
     actionLogFile = health.actionLogFile || '';
     appVersionInfo = { version: health.version || '', installMode: health.installMode || 'dev' };
-    if ($('#setVersionLabel') && health.version) {
-      $('#setVersionLabel').textContent = `v${health.version} · ${formatInstallModeLabel(health.installMode || 'dev')}`;
+    if (health.version) {
+      const verText = `v${health.version} · ${formatInstallModeLabel(health.installMode || 'dev')}`;
+      if ($('#setVersionLabel')) $('#setVersionLabel').textContent = verText;
+      if ($('#aboutVersionVal')) $('#aboutVersionVal').textContent = verText;
+    }
+    if ($('#aboutEngineVal') && health.backend) {
+      const m = String(health.backend).match(/GHDL\s+[\w.-]+/i);
+      $('#aboutEngineVal').textContent = `${m ? m[0] : 'GHDL'} + Native VPI · RTL`;
     }
     if ($('#setAutoCheckUpdates')) $('#setAutoCheckUpdates').checked = appSettings.autoCheckUpdates !== false;
     if ($('#setAutoInstallUpdates')) {
